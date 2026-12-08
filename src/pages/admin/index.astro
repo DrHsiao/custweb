@@ -1,0 +1,307 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import db from '../../lib/db';
+
+// 1. Total News Count
+const totalNews = db.prepare('SELECT COUNT(*) as count FROM news_localized WHERE lang_code = ?').get('zh-tw') as any;
+
+// 2. Total Views
+const totalViews = db.prepare('SELECT SUM(view_count) as total FROM news_localized WHERE lang_code = ?').get('zh-tw') as any;
+
+// 3. News by Category
+const categoryStats = db.prepare(`
+    SELECT category, COUNT(*) as count 
+    FROM news_localized 
+    WHERE lang_code = 'zh-tw' 
+    GROUP BY category
+`).all();
+
+// 4. Top 5 Most Viewed
+const topViewed = db.prepare(`
+    SELECT title, view_count, category
+    FROM news_localized 
+    WHERE lang_code = 'zh-tw' 
+    ORDER BY view_count DESC 
+    LIMIT 5
+`).all();
+
+// 5. News per Month (Last 6 months) - Efficiency
+const items = db.prepare(`
+    SELECT publish_date, view_count
+    FROM news_localized 
+    WHERE lang_code = 'zh-tw' 
+    ORDER BY publish_date DESC
+`).all();
+
+// Process monthly stats in JS to be safe with date formats
+const last6Months = {};
+const now = new Date();
+for(let i=5; i>=0; i--) {
+   const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+   const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+   last6Months[key] = { count: 0, views: 0 };
+}
+
+items.forEach((item: any) => {
+    const d = new Date(item.publish_date);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+    if (last6Months[key]) {
+        last6Months[key].count++;
+        last6Months[key].views += (item.view_count || 0);
+    }
+});
+
+const monthLabels = Object.keys(last6Months);
+const monthCounts = monthLabels.map(k => last6Months[k].count);
+const monthViews = monthLabels.map(k => last6Months[k].views);
+
+// Category Mapping
+const categoryMap: any = {
+    '1': '一般公告',
+    '2': '榮譽榜',
+    '3': '校園焦點',
+    '4': '新聞集錦'
+};
+
+const catLabels = categoryStats.map((c: any) => categoryMap[c.category] || `Category ${c.category}`);
+const catData = categoryStats.map((c: any) => c.count);
+
+// Pass data to client-side script
+const chartData = {
+    catLabels,
+    catData,
+    topLabels: topViewed.map((i: any) => i.title.substring(0, 20) + '...'),
+    topData: topViewed.map((i: any) => i.view_count),
+    monthLabels,
+    monthCounts,
+    monthViews
+};
+
+---
+
+<AdminLayout>
+    <style>
+        .stats-card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+            background: white;
+            height: 100%;
+        }
+        .stats-card:hover { transform: translateY(-3px); }
+        .icon-box {
+            width: 48px; height: 48px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+        .bg-blue-light { background-color: rgba(13, 110, 253, 0.1); color: #0d6efd; }
+        .bg-green-light { background-color: rgba(25, 135, 84, 0.1); color: #198754; }
+        .bg-info-light { background-color: rgba(13, 202, 240, 0.1); color: #0dcaf0; }
+        .bg-warning-light { background-color: rgba(255, 193, 7, 0.1); color: #ffc107; }
+    </style>
+
+    <h2 class="mb-4 fw-bold text-dark">系統儀表板</h2>
+
+    <!-- Summary Cards -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-3">
+            <div class="stats-card p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1 small fw-bold">總新聞數</h6>
+                        <h2 class="display-6 fw-bold mb-0 text-dark">{totalNews.count.toLocaleString()}</h2>
+                    </div>
+                    <div class="icon-box bg-blue-light">
+                        <i class="bi bi-file-text"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1 small fw-bold">總點閱人次</h6>
+                        <h2 class="display-6 fw-bold mb-0 text-dark">{totalViews.total ? totalViews.total.toLocaleString() : 0}</h2>
+                    </div>
+                    <div class="icon-box bg-green-light">
+                        <i class="bi bi-eye"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1 small fw-bold">本月新增</h6>
+                        <h2 class="display-6 fw-bold mb-0 text-dark">{monthCounts[monthCounts.length-1]}</h2>
+                    </div>
+                    <div class="icon-box bg-info-light">
+                        <i class="bi bi-plus-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+         <div class="col-md-3">
+             <div class="stats-card p-4">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h6 class="text-muted text-uppercase mb-1 small fw-bold">本月點閱</h6>
+                         <h2 class="display-6 fw-bold mb-0 text-dark">{monthViews[monthViews.length-1].toLocaleString()}</h2>
+                    </div>
+                    <div class="icon-box bg-warning-light">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <!-- Charts Row 1 -->
+    <div class="row mb-4 g-4">
+        <div class="col-md-4">
+            <div class="stats-card">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                    <h6 class="fw-bold mb-0">新聞分類統計</h6>
+                </div>
+                <div class="card-body px-4 pb-4">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-8">
+             <div class="stats-card">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0 d-flex justify-content-between">
+                    <h6 class="fw-bold mb-0">發布效率 (近6個月)</h6>
+                    <small class="text-muted">藍色：發文數 / 綠色：點閱數</small>
+                </div>
+                <div class="card-body px-4 pb-4">
+                     <canvas id="efficiencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="stats-card">
+                <div class="card-header bg-transparent border-0 pt-4 px-4 pb-0">
+                     <h6 class="fw-bold mb-0">熱門新聞 Top 5</h6>
+                </div>
+                <div class="card-body px-4 pb-4">
+                     <canvas id="topChart" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <h4 class="mb-3">快速功能</h4>
+    <div class="row g-4">
+         <div class="col-md-3">
+            <a href="/admin/news" class="btn btn-outline-primary w-100 py-4 border-0 shadow-sm fw-bold bg-white h-100 d-flex flex-column align-items-center justify-content-center" style="border-radius:12px;">
+                <i class="bi bi-newspaper fs-1 text-primary mb-2"></i>
+                <span class="text-dark">新聞管理</span>
+            </a>
+        </div>
+        <div class="col-md-3">
+            <a href="/admin/carousel" class="btn btn-outline-secondary w-100 py-4 border-0 shadow-sm fw-bold bg-white h-100 d-flex flex-column align-items-center justify-content-center" style="border-radius:12px;">
+                <i class="bi bi-images fs-1 text-secondary mb-2"></i>
+                 <span class="text-dark">輪播管理</span>
+            </a>
+        </div>
+        <div class="col-md-3">
+             <a href="/" target="_blank" class="btn btn-outline-success w-100 py-4 border-0 shadow-sm fw-bold bg-white h-100 d-flex flex-column align-items-center justify-content-center" style="border-radius:12px;">
+                <i class="bi bi-globe fs-1 text-success mb-2"></i>
+                 <span class="text-dark">預覽網站</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- Chart.js -->
+    <script is:inline src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script is:inline define:vars={{ chartData }}>
+        // Category Chart
+        const ctxCat = document.getElementById('categoryChart');
+        new Chart(ctxCat, {
+            type: 'doughnut',
+            data: {
+                labels: chartData.catLabels,
+                datasets: [{
+                    data: chartData.catData,
+                    backgroundColor: ['#003366', '#d9534f', '#f0ad4e', '#5bc0de'],
+                    hoverOffset: 4
+                }]
+            }
+        });
+
+        // Efficiency Chart
+        const ctxEff = document.getElementById('efficiencyChart');
+        new Chart(ctxEff, {
+            type: 'bar',
+            data: {
+                labels: chartData.monthLabels,
+                datasets: [
+                    {
+                        label: '發文數量',
+                        data: chartData.monthCounts,
+                        backgroundColor: '#0d6efd',
+                        yAxisID: 'y',
+                    },
+                    {
+                        label: '總點閱數',
+                        data: chartData.monthViews,
+                        borderColor: '#198754',
+                        backgroundColor: '#198754',
+                        type: 'line',
+                        yAxisID: 'y1',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+                scales: {
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                         title: { display: true, text: '文章篇數' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: {
+                            drawOnChartArea: false, // only want the grid lines for one axis to show up
+                        },
+                         title: { display: true, text: '點閱次數' }
+                    },
+                }
+            }
+        });
+
+        // Top 5 Chart
+        const ctxTop = document.getElementById('topChart');
+        new Chart(ctxTop, {
+            type: 'bar',
+            indexAxis: 'y',
+            data: {
+                labels: chartData.topLabels,
+                datasets: [{
+                    label: '點閱數',
+                    data: chartData.topData,
+                    backgroundColor: '#d9534f',
+                }]
+            }
+        });
+    </script>
+</AdminLayout>

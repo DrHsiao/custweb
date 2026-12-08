@@ -1,0 +1,263 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import db from '../../../lib/db';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/admin/login');
+
+const id = Astro.url.searchParams.get('id');
+let page = {
+    id: '',
+    title: '',
+    slug: '',
+    content: '',
+    status: 'draft',
+    expires_at: '',
+    seo_title: '',
+    seo_description: ''
+};
+let isEdit = false;
+
+if (id) {
+    const found = db.prepare('SELECT * FROM pages WHERE id = ?').get(id) as any;
+    if (!found) return Astro.redirect('/admin/pages');
+    // Check permission
+    if (found.owner_id !== user.uid && user.role !== 'admin') {
+         return Astro.redirect('/admin/pages');
+    }
+    
+    page = found;
+    // Format date for input datetime-local (YYYY-MM-DDTHH:mm)
+    if (page.expires_at) {
+        page.expires_at = new Date(page.expires_at).toISOString().slice(0, 16);
+    }
+    isEdit = true;
+}
+
+// Fetch user's collections
+const collections = db.prepare('SELECT * FROM menu_collections WHERE user_id = ?').all(user.uid);
+---
+
+<AdminLayout title={isEdit ? '編輯頁面' : '新增頁面'}>
+    <form id="pageForm" onsubmit="handleSave(event)">
+        <input type="hidden" name="action" value={isEdit ? 'update' : 'create'}>
+        <input type="hidden" name="id" value={page.id}>
+
+        <div class="row g-3 h-100">
+            <!-- Left Config Panel -->
+            <div class="col-md-3">
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-light fw-bold">頁面設定</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">頁面標題 <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" required value={page.title} placeholder="輸入標題">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">網址路徑 (Slug) <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">/pages/</span>
+                                <input type="text" name="slug" class="form-control" required value={page.slug} placeholder="about-us">
+                            </div>
+                            <div class="form-text text-muted">唯一識別碼，僅限英數字與連字號</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">發布狀態</label>
+                            <select name="status" class="form-select">
+                                <option value="draft" selected={page.status === 'draft'}>草稿</option>
+                                <option value="published" selected={page.status === 'published'}>已發布</option>
+                                <option value="archived" selected={page.status === 'archived'}>封存</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">到期日 (選填)</label>
+                            <input type="datetime-local" name="expires_at" class="form-control" value={page.expires_at}>
+                            <div class="form-text text-muted">過期後前台將標示為過期</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-3">
+                    <div class="card-header bg-light fw-bold">SEO 設定</div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Meta Title</label>
+                            <input type="text" name="seo_title" class="form-control" value={page.seo_title}>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Meta Description</label>
+                            <textarea name="seo_description" class="form-control" rows="3">{page.seo_description}</textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="bi bi-save"></i> 儲存頁面
+                    </button>
+                    <a href="/admin/pages" class="btn btn-outline-secondary">返回列表</a>
+                </div>
+            </div>
+
+            <!-- Center Editor -->
+            <div class="col-md-7">
+                <div class="card shadow-sm h-100">
+                    <div class="card-body p-0 d-flex flex-column h-100">
+                        <textarea id="editor" name="content">{page.content}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Collections Panel -->
+            <div class="col-md-2">
+                 <div class="card shadow-sm h-100">
+                    <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+                        私有選單
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#collectionModal">
+                            <i class="bi bi-plus"></i>
+                        </button>
+                    </div>
+                    <div class="card-body p-2 overflow-auto" style="max-height: 80vh;">
+                        <p class="small text-muted mb-2">拖拉或點擊插入連結集合</p>
+                        
+                        {collections.map((col: any) => (
+                            <div class="card mb-2 border hover-shadow admin-draggable" draggable="true" data-content={col.items} data-title={col.title}>
+                                <div class="card-body p-2">
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-bold small">{col.title}</span>
+                                        <button type="button" class="btn btn-sm btn-link p-0 text-success" onclick={`insertCollection('${col.title}', ${JSON.stringify(col.items)})`}>
+                                            <i class="bi bi-box-arrow-in-left"></i>
+                                        </button>
+                                    </div>
+                                    <div class="small text-muted text-truncate">
+                                        {JSON.parse(col.items).length} 個連結
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <!-- Collection Modal -->
+    <div class="modal fade" id="collectionModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">管理私有選單集合</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small">
+                        請輸入 JSON 格式的連結陣列，例如：<br>
+                        <code>[&#123;"text": "Google", "url": "https://google.com"&#125;]</code>
+                    </div>
+                    <form id="collectionForm" onsubmit="saveCollection(event)">
+                        <input type="hidden" name="action" value="create">
+                        <div class="mb-3">
+                            <label>集合名稱</label>
+                            <input type="text" name="title" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label>連結內容 (JSON)</label>
+                            <textarea name="items" class="form-control font-monospace" rows="5" required>[]</textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">建立集合</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TinyMCE CDN -->
+    <script src="https://cdn.tiny.cloud/1/no-api-key/tinymce/6/tinymce.min.js" referrerpolicy="origin"></script>
+
+    <script is:inline>
+        document.addEventListener('DOMContentLoaded', () => {
+             tinymce.init({
+                selector: '#editor',
+                height: 800,
+                plugins: 'anchor autolink charmap codesample emoticons image link lists media searchreplace table visualblocks wordcount',
+                toolbar: 'undo redo | blocks fontfamily fontsize | bold italic underline strikethrough | link image media table | align lineheight | numlist bullist indent outdent | emoticons charmap | removeformat',
+                language_url: '/tinymce/zh_TW.js', // Allow fallback or use English if missing
+                // language: 'zh_TW', // Need to download zh_TW.js to public/tinymce/ or use CDN language map if available
+                images_upload_handler: (blobInfo, progress) => new Promise((resolve, reject) => {
+                    // Base64 handler (default behavior is mostly fine but strictly: )
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject('Image upload failed');
+                    reader.readAsDataURL(blobInfo.blob());
+                })
+            });
+        });
+
+        // Insert Collection Helper
+        function insertCollection(title, itemsJson) {
+            let items = typeof itemsJson === 'string' ? JSON.parse(itemsJson) : itemsJson;
+            
+            let html = `<div class="card my-3"><div class="card-header fw-bold">${title}</div><ul class="list-group list-group-flush">`;
+            items.forEach(item => {
+                html += `<li class="list-group-item"><a href="${item.url}" target="_blank">${item.text}</a></li>`;
+            });
+            html += `</ul></div><p>&nbsp;</p>`;
+
+            tinymce.activeEditor.insertContent(html);
+        }
+
+        async function saveCollection(e) {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+            
+            try {
+                // Validate JSON
+                JSON.parse(formData.get('items'));
+                
+                const res = await fetch('/api/collections', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.success) {
+                    location.reload(); 
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert('JSON 格式錯誤或伺服器錯誤');
+            }
+        }
+
+        async function handleSave(e) {
+            e.preventDefault();
+            tinymce.triggerSave(); // Update textarea
+
+            const form = e.target;
+            const formData = new FormData(form);
+
+            try {
+                const res = await fetch('/api/pages', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (data.success) {
+                    // Redirect to edit page with ID if created
+                    if (formData.get('action') === 'create') {
+                        window.location.href = `/admin/pages/edit?id=${data.id}`;
+                    } else {
+                        alert('儲存成功');
+                        location.reload();
+                    }
+                } else {
+                    alert(data.message || data.error || '儲存失敗');
+                }
+            } catch (e) {
+                alert('發生錯誤');
+            }
+        }
+    </script>
+    
+    <style>
+        .hover-shadow:hover {
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
+            cursor: pointer;
+        }
+    </style>
+</AdminLayout>

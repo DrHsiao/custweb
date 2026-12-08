@@ -1,0 +1,44 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import db from '../../lib/db';
+
+const { id } = Astro.params;
+
+// Default to zh-tw for the root news route
+const item = db.prepare(`
+    SELECT * FROM news_localized 
+    WHERE original_id = ? AND lang_code = 'zh-tw'
+`).get(id) as any;
+
+if (!item) {
+    return Astro.redirect('/404');
+}
+---
+
+<Layout title={item.title}>
+    <main class="container py-5">
+        <article>
+            <header class="mb-4">
+                <div class="text-muted mb-2">
+                    {new Date(item.publish_date).toLocaleDateString()}
+                    <span class="mx-2">|</span>
+                    {item.category}
+                </div>
+                <h1 class="fw-bold display-5">{item.title}</h1>
+            </header>
+
+            <!-- Content Area -->
+            <div class="content fs-5 lh-lg">
+                <Fragment set:html={item.content} />
+            </div>
+
+            <hr class="my-5">
+            
+            <div class="d-flex justify-content-between">
+                <a href="/" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left"></i> 返回首頁
+                </a>
+            </div>
+        </article>
+    </main>
+</Layout>

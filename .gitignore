@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Astro cache
+.astro/
+
+# Environment files
+.env.local
+.env.development.local
+.env.production.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Log files
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# 本機資料庫與匯出檔（含使用者、session、密碼雜湊；體積亦超過 GitHub 限制）
+data/
+db_schema.txt
+*.db
+*.sqlite
+
+# 使用者上傳檔案
+public/upload/*
+!public/upload/.gitkeep
+
+# 舊版備份
+index_old.zip
+index copy.htm

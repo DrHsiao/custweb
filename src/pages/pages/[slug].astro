@@ -1,0 +1,57 @@
+---
+import WebLayout from '../../layouts/WebLayout.astro';
+import db from '../../lib/db';
+
+const { slug } = Astro.params;
+if (!slug) return Astro.redirect('/404');
+
+// Fetch page
+const page = db.prepare('SELECT * FROM pages WHERE slug = ?').get(slug) as any;
+
+if (!page) {
+    return Astro.redirect('/404');
+}
+
+// Check visibility
+// If draft or archived, only allow if user is logged in (simplified check, ideally check "is owner or admin")
+// For now, we just respect "published" for public view. 
+// If we want preview, we might need a ?preview=true logic with cookie check, but for now let's keep it simple.
+if (page.status !== 'published') {
+     // Optional: Redirect to login or 404. Let's redirect to 404 to hide drafts.
+     return Astro.redirect('/404');
+}
+
+// Check expiration
+const isExpired = page.expires_at && new Date(page.expires_at) < new Date();
+
+---
+
+<WebLayout title={page.seo_title || page.title}>
+    <div class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <article class="bg-white p-4 p-md-5 rounded shadow-sm">
+                    <h1 class="mb-4 fw-bold border-bottom pb-3">{page.title}</h1>
+                    
+                    {isExpired && (
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle-fill"></i> 此頁面資訊可能已過期 (有效期至: {new Date(page.expires_at).toLocaleDateString()})
+                        </div>
+                    )}
+
+                    <div class="page-content" set:html={page.content}></div>
+
+                    <div class="mt-5 pt-3 border-top text-muted small d-flex justify-content-between">
+                       <span> <i class="bi bi-calendar"></i> 更新日期: {new Date(page.updated_at).toLocaleDateString()}</span>
+                       {page.expires_at && (
+                           <span class={isExpired ? 'text-danger' : ''}>
+                               <i class="bi bi-hourglass-split"></i> 
+                               {isExpired ? '已過期' : `有效期至: ${new Date(page.expires_at).toLocaleDateString()}`}
+                           </span>
+                       )}
+                    </div>
+                </article>
+            </div>
+        </div>
+    </div>
+</WebLayout>

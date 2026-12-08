@@ -1,0 +1,92 @@
+<!-- Hero Carousel -->
+<section class="hero-carousel-container">
+    <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="5000">
+        <!-- Carousel Items -->
+        <div class="carousel-inner">
+            <!-- 轮播项 1: 图片 -->
+            <div class="carousel-item active">
+                <img src="https://www.cust.edu.tw/beta/images/banner_01.jpg" class="d-block w-100 carousel-img" alt="校园美景">
+                <div class="carousel-caption d-none d-md-block">
+                    <h1>歡迎來到中華科技大學</h1>
+                    <p>培育優秀人才，推動科技創新</p>
+                </div>
+            </div>
+            <!-- 轮播项 2: 视频 -->
+            <div class="carousel-item">
+                <div class="video-container">
+                    <video class="carousel-video" autoplay loop muted playsinline>
+                        <source src="https://www.cust.edu.tw/beta/videos/campus_video.mp4" type="video/mp4">
+                        您的瀏覽器不支援HTML5影片播放。
+                    </video>
+                </div>
+                <div class="carousel-caption d-none d-md-block">
+                    <h1>校園動態</h1>
+                    <p>體驗中華科大的活力與創新</p>
+                </div>
+            </div>
+            <!-- 轮播项 3: 地图 -->
+            <div class="carousel-item">
+                <div class="map-container">
+                    <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3616.28241647478!2d120.94833731531277!3d24.78479928402145!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x346836839453e3d3%3A0x5f37e2d45c02b3a8!2z5Lit5aSn5a245aSn5a625Y2X5Y2X!5e0!3m2!1szh-TW!2stw!4v1686547986743!5m2!1szh-TW!2stw" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+                <div class="carousel-caption d-none d-md-block">
+                    <h1>校園位置</h1>
+                    <p>新竹校區與雲林校區</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Carousel Controls -->
+        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">上一張</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">下一張</span>
+        </button>
+
+        <!-- Carousel Indicators -->
+        <div class="carousel-indicators-container">
+            <div class="carousel-indicators">
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
+                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
+            </div>
+        </div>
+
+        <!-- Carousel Progress Bar -->
+        <div class="carousel-progress-container">
+            <div class="carousel-progress-bar" id="carouselProgressBar"></div>
+        </div>
+    </div>
+</section>
+
+<script>
+    // 轮播图进度条功能
+    const carousel = document.getElementById('heroCarousel');
+    const progressBar = document.getElementById('carouselProgressBar');
+    const intervalTime = 5000; // 与轮播图间隔时间一致
+    let progressInterval;
+
+    function startProgress() {
+        let width = 0;
+        progressBar.style.width = '0%';
+        clearInterval(progressInterval);
+        progressInterval = setInterval(() => {
+            width++;
+            progressBar.style.width = width + '%';
+            if (width >= 100) {
+                clearInterval(progressInterval);
+            }
+        }, intervalTime / 100);
+    }
+
+    // 初始化进度条
+    startProgress();
+
+    // 轮播图切换时重置进度条
+    carousel.addEventListener('slid.bs.carousel', () => {
+        startProgress();
+    });
+</script>

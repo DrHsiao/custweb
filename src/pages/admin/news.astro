@@ -1,0 +1,299 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import db from '../../lib/db';
+
+const { lang, keyword, start_date, end_date } = Object.fromEntries(Astro.url.searchParams);
+const currentLang = lang || 'zh-tw';
+const { user } = Astro.locals;
+
+// Permission Check: Ensure user is logged in
+if (!user) return Astro.redirect('/admin/login');
+
+let query = `
+    SELECT * FROM news_localized 
+    WHERE lang_code = @lang_code 
+`;
+
+const params: any = {
+    lang_code: currentLang
+};
+
+// If not admin, restrict to own data
+if (user.role !== 'admin') {
+    query += ` AND author = @author`;
+    params.author = user.username;
+}
+
+if (keyword) {
+    query += ` AND (title LIKE @keyword OR summary LIKE @keyword)`;
+    params.keyword = `%${keyword}%`;
+}
+
+if (start_date) {
+    query += ` AND publish_date >= @start_date`;
+    params.start_date = new Date(start_date).toISOString();
+}
+
+if (end_date) {
+    query += ` AND publish_date <= @end_date`;
+    // End of day
+    const eDate = new Date(end_date);
+    eDate.setHours(23, 59, 59, 999);
+    params.end_date = eDate.toISOString();
+}
+
+query += ` ORDER BY publish_date DESC LIMIT 100`;
+
+const items = db.prepare(query).all(params);
+
+const languages = [
+    { code: 'zh-tw', name: '繁體中文' },
+    { code: 'en', name: 'English' },
+    { code: 'jp', name: '日本語' },
+    { code: 'vn', name: 'Tiếng Việt' },
+    { code: 'id', name: 'Bahasa Indonesia' },
+    { code: 'mm', name: 'Myanmar' }
+];
+---
+
+<AdminLayout>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>新聞資料管理 (News Management)</h2>
+        
+        <div class="d-flex gap-2">
+            <form class="d-flex gap-2" action="/admin/news">
+                <input type="hidden" name="lang" value={currentLang}>
+                <input type="date" class="form-control" name="start_date" value={start_date} placeholder="開始日期" aria-label="Start Date">
+                <input type="date" class="form-control" name="end_date" value={end_date} placeholder="結束日期" aria-label="End Date">
+                <input type="text" class="form-control" name="keyword" value={keyword} placeholder="搜尋關鍵字" aria-label="Keyword">
+                <button type="submit" class="btn btn-outline-secondary text-nowrap">
+                    <i class="bi bi-search"></i> 搜尋
+                </button>
+            </form>
+
+            <select class="form-select" style="width: auto;" onchange="window.location.href='?lang='+this.value + '&keyword=' + (new URLSearchParams(window.location.search).get('keyword')||'')">
+                {languages.map(l => (
+                    <option value={l.code} selected={l.code === currentLang}>{l.name}</option>
+                ))}
+            </select>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-light">
+                        <tr>
+                            <th style="width: 100px;">日期</th>
+                            <th>標題</th>
+                            <th>摘要</th>
+                            <th>分類</th>
+                            <th class="text-end">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {items.map((item: any) => (
+                            <tr>
+                                <td>{new Date(item.publish_date).toLocaleDateString()}</td>
+                                <td>
+                                    <div class="fw-bold">{item.title}</div>
+                                    <small class="text-muted">ID: {item.original_id}</small>
+                                </td>
+                                <td>
+                                    <div class="text-truncate" style="max-width: 300px;">
+                                        {item.summary}
+                                    </div>
+                                </td>
+                                <td><span class="badge bg-info text-dark">{item.category}</span></td>
+                                <td class="text-end">
+                                    <button class="btn btn-sm btn-outline-secondary me-1" 
+                                        onclick={`editItem(${JSON.stringify(item)})`}>
+                                        <i class="bi bi-pencil"></i> 編輯
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-primary me-1" 
+                                        onclick={`viewItem(${JSON.stringify(item)})`}>
+                                        <i class="bi bi-eye"></i> 預覽
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">編輯新聞 (Edit News)</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editForm">
+                        <input type="hidden" name="original_id" id="editOriginalId">
+                        <input type="hidden" name="lang_code" id="editLangCode">
+                        <input type="hidden" name="category" id="editCategory">
+                        <input type="hidden" name="department_id" id="editDeptId">
+
+                        <div class="mb-3">
+                            <label class="form-label">標題 (Title)</label>
+                            <input type="text" class="form-control" name="title" id="editTitle" required>
+                        </div>
+
+                        <div class="row mb-3">
+                             <div class="col-md-6">
+                                <label class="form-label">發布日期</label>
+                                <input type="text" class="form-control" name="publish_date" id="editDate" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">語言版本</label>
+                                <input type="text" class="form-control" id="editLangDisplay" readonly disabled>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">摘要 (Summary)</label>
+                            <textarea class="form-control" name="summary" id="editSummary" rows="2"></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">內容 (Content) - 支援 HTML</label>
+                            <div class="mb-2">
+                                <label class="btn btn-sm btn-outline-secondary">
+                                    <i class="bi bi-upload"></i> 上傳圖片/檔案
+                                    <input type="file" id="fileUploader" hidden onchange="uploadFile(this)">
+                                </label>
+                                <span id="uploadStatus" class="ms-2 text-muted small"></span>
+                             </div>
+                            <textarea class="form-control font-monospace" name="content" id="editContent" rows="10" style="font-size: 0.9rem;"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveNews()">儲存更新</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Modal -->
+    <div class="modal fade" id="viewModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">新聞預覽</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <h4 id="viewTitle" class="mb-3"></h4>
+                    <div class="text-muted mb-4" id="viewMeta"></div>
+                    <hr>
+                    <div id="viewContent" class="mt-4"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">關閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script is:inline>
+        // Init Modals
+        let editModal, viewModal;
+        document.addEventListener('DOMContentLoaded', () => {
+             editModal = new bootstrap.Modal(document.getElementById('editModal'));
+             viewModal = new bootstrap.Modal(document.getElementById('viewModal'));
+        });
+
+        function viewItem(item) {
+            document.getElementById('viewTitle').innerText = item.title;
+            document.getElementById('viewMeta').innerText = `發布日期: ${item.publish_date} | 分類: ${item.category}`;
+            document.getElementById('viewContent').innerHTML = item.content || '(無內容)';
+            viewModal.show();
+        }
+
+        function editItem(item) {
+            document.getElementById('editOriginalId').value = item.original_id;
+            document.getElementById('editLangCode').value = item.lang_code;
+            document.getElementById('editLangDisplay').value = item.lang_code.toUpperCase();
+            document.getElementById('editCategory').value = item.category;
+            document.getElementById('editDeptId').value = item.department_id;
+            
+            document.getElementById('editTitle').value = item.title;
+            document.getElementById('editDate').value = item.publish_date;
+            document.getElementById('editSummary').value = item.summary || '';
+            document.getElementById('editContent').value = item.content || '';
+            
+            editModal.show();
+        }
+
+        async function uploadFile(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            const status = document.getElementById('uploadStatus');
+            status.innerText = '上傳中...';
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    status.innerText = '上傳成功!';
+                    // Insert into textarea
+                    const textarea = document.getElementById('editContent');
+                    const isImage = file.type.startsWith('image/');
+                    const tag = isImage ? 
+                        `<img src="${data.url}" alt="image" style="max-width:100%"/>` : 
+                        `<a href="${data.url}" target="_blank">下載檔案 (${file.name})</a>`;
+                    
+                    // Simple append for now
+                    textarea.value += `\n${tag}`;
+                } else {
+                    status.innerText = '失敗: ' + (data.error || 'Unknown');
+                }
+            } catch (e) {
+                status.innerText = '系統錯誤';
+                console.error(e);
+            }
+        }
+
+        async function saveNews() {
+            const form = document.getElementById('editForm');
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+
+            try {
+                const res = await fetch('/api/news', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                if (res.ok) {
+                    alert('更新成功');
+                    location.reload();
+                } else {
+                    alert('更新失敗');
+                }
+            } catch (e) {
+                alert('系統錯誤');
+            }
+        }
+
+        async function syncNews() {
+            if(!confirm('確定要執行同步嗎？可能會花費一些時間。')) return;
+            alert('同步功能尚未串接 API');
+        }
+    </script>
+</AdminLayout>

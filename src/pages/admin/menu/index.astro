@@ -1,0 +1,213 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import db from '../../../lib/db';
+
+// Fetch menus
+const menus = db.prepare('SELECT * FROM menus ORDER BY parent_id NULLS FIRST, sort_order ASC').all();
+
+// Organize into tree
+const menuTree = [];
+const menuMap = new Map();
+
+menus.forEach((m: any) => {
+    m.children = [];
+    menuMap.set(m.id, m);
+    if (m.parent_id === null) {
+        menuTree.push(m);
+    }
+});
+
+menus.forEach((m: any) => {
+    if (m.parent_id !== null) {
+        const parent = menuMap.get(m.parent_id);
+        if (parent) {
+            parent.children.push(m);
+        }
+    }
+});
+---
+
+<AdminLayout>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>選單管理</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editModal" onclick="resetForm()">
+            <i class="bi bi-plus-lg"></i> 新增主選單
+        </button>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <div class="list-group list-group-flush">
+                {menuTree.map((item: any) => (
+                    <div class="list-group-item p-0 border-0 mb-2">
+                        <div class="d-flex justify-content-between align-items-center p-3 bg-light rounded border">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bi bi-list text-muted handle"></i>
+                                <span class="fw-bold">{item.title}</span>
+                                <small class="text-muted ms-2">({item.link})</small>
+                                {!item.is_visible && <span class="badge bg-secondary">隱藏</span>}
+                            </div>
+                            <div class="btn-group">
+                                <button class="btn btn-sm btn-outline-primary" onclick={`editMenu(${JSON.stringify(item)})`}>
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-success" onclick={`addSubMenu(${item.id})`}>
+                                    <i class="bi bi-plus"></i> 子選單
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick={`deleteMenu(${item.id})`}>
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        {/* Submenus */}
+                        {item.children.length > 0 && (
+                            <div class="list-group mt-1 ps-5">
+                                {item.children.map((sub: any) => (
+                                    <div class="list-group-item d-flex justify-content-between align-items-center p-2 border-bottom">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <i class="bi bi-arrow-return-right text-muted"></i>
+                                            <span>{sub.title}</span>
+                                            <small class="text-muted ms-2">({sub.link})</small>
+                                            {!sub.is_visible && <span class="badge bg-secondary">隱藏</span>}
+                                        </div>
+                                        <div class="btn-group">
+                                            <button class="btn btn-sm btn-outline-primary" onclick={`editMenu(${JSON.stringify(sub)})`}>
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger" onclick={`deleteMenu(${sub.id})`}>
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Modal -->
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form id="menuForm" onsubmit="handleSave(event)">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalTitle">新增選單</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" name="action" id="formAction" value="create">
+                        <input type="hidden" name="id" id="menuId">
+                        <input type="hidden" name="parent_id" id="parentId">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">標題</label>
+                            <input type="text" name="title" id="menuTitle" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">連結</label>
+                            <input type="text" name="link" id="menuLink" class="form-control" required placeholder="/about">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">排序權重 (數字越小越前)</label>
+                            <input type="number" name="sort_order" id="menuSort" class="form-control" value="0">
+                        </div>
+                        <div class="form-check mb-3">
+                            <input type="checkbox" name="is_visible" id="menuVisible" class="form-check-input" checked>
+                            <label class="form-check-label">顯示於前台</label>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                        <button type="submit" class="btn btn-primary">儲存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script is:inline>
+        let editModal;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+             // Initialize Bootstrap modal properly
+             // @ts-ignore
+             editModal = new bootstrap.Modal(document.getElementById('editModal'));
+        });
+
+        function resetForm() {
+            document.getElementById('menuForm').reset();
+            document.getElementById('formAction').value = 'create';
+            document.getElementById('menuId').value = '';
+            document.getElementById('parentId').value = '';
+            document.getElementById('modalTitle').innerText = '新增主選單';
+        }
+
+        function addSubMenu(parentId) {
+            resetForm();
+            document.getElementById('parentId').value = parentId;
+            document.getElementById('modalTitle').innerText = '新增子選單';
+            editModal.show();
+        }
+
+        function editMenu(item) {
+            resetForm();
+            document.getElementById('formAction').value = 'update';
+            document.getElementById('menuId').value = item.id;
+            document.getElementById('parentId').value = item.parent_id || '';
+            document.getElementById('menuTitle').value = item.title;
+            document.getElementById('menuLink').value = item.link;
+            document.getElementById('menuSort').value = item.sort_order;
+            document.getElementById('menuVisible').checked = !!item.is_visible;
+            document.getElementById('modalTitle').innerText = '編輯選單';
+            editModal.show();
+        }
+
+        async function deleteMenu(id) {
+            if (!confirm('確定要刪除此選單嗎？')) return;
+            
+            const formData = new FormData();
+            formData.append('action', 'delete');
+            formData.append('id', id);
+
+            try {
+                const res = await fetch('/api/menu', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.message || '刪除失敗');
+                }
+            } catch (e) {
+                alert('發生錯誤');
+            }
+        }
+
+        async function handleSave(e) {
+            e.preventDefault();
+            const form = e.target;
+            const formData = new FormData(form);
+
+            try {
+                const res = await fetch('/api/menu', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    location.reload();
+                } else {
+                    alert(data.error || '儲存失敗');
+                }
+            } catch (e) {
+                alert('發生錯誤');
+            }
+        }
+    </script>
+</AdminLayout>

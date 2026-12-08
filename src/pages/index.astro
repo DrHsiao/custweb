@@ -1,0 +1,1186 @@
+---
+// 暫時僅導入必要的庫，但先不使用，確保靜態渲染正常
+import db from '../lib/db';
+import { getCollection } from 'astro:content';
+import { getMenus } from '../lib/menus';
+
+// 預加載數據
+const carousel = db.prepare('SELECT * FROM carousel_items ORDER BY "order" ASC').all();
+const menuItems = getMenus();
+console.log('[Astro] Carousel items count:', carousel.length);
+
+// Helper to fetch news by category
+function getNewsByCategory(category: string, limit = 6) {
+    const items = db.prepare(`
+        SELECT * FROM news_localized 
+        WHERE lang_code = 'zh-tw' AND category = ?
+        ORDER BY publish_date DESC 
+        LIMIT ?
+    `).all(category, limit);
+
+    return items.map((item: any) => ({
+        data: {
+            title: item.title,
+            summary: item.summary,
+            date: new Date(item.publish_date),
+            image: 'https://placehold.co/600x400?text=News' 
+        },
+        slug: item.original_id
+    }));
+}
+
+// 1:一般公告 2:榮譽榜 3:焦點新聞 4:新聞集錦
+const generalNews = getNewsByCategory('1', 5);
+const honorRoll = getNewsByCategory('2', 5);
+const focusNews = getNewsByCategory('3', 6);
+const highlights = getNewsByCategory('4', 6);
+---
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>中華科技大學 beta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        :root {
+            --nav-height: 64px;
+            --transition-duration: 1.2s;
+        }
+        body { 
+            margin:0; 
+            overflow-x: hidden; /* 防止橫向滾動 */
+            width: 100%;
+        }
+
+        /* 確保所有容器不超出視口 */
+        .container, .container-fluid {
+            max-width: 100%;
+            
+        }
+
+        /* 將 Logo 固定在左上角 */
+        .navbar-brand {
+            position: fixed;
+            top: 0.5rem;
+            left: 1rem;
+            z-index: 1050;
+        }
+
+        .navbar-fixed {
+            padding-left: 8rem;
+        }
+
+        /* Navbar 半透明 */
+        .navbar-fixed {
+            height: var(--nav-height);
+            background: rgba(255,255,255,0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+
+        /* 網頁版導航功能表樣式 */
+        .navbar-nav .nav-link {
+            color: rgba(0, 0, 0, 0.8) !important;
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+        }
+        
+        .navbar-nav .nav-link:hover,
+        .navbar-nav .nav-link:focus {
+            color: #000 !important;
+        }
+        
+        .navbar-nav .dropdown-menu {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .navbar-nav .dropdown-item {
+            padding: 0.5rem 1rem;
+        }
+        
+        .navbar-nav .dropdown-item:hover,
+        .navbar-nav .dropdown-item:focus {
+            background: rgba(0, 0, 0, 0.05);
+        }
+
+        main { margin-top: var(--nav-height); }
+
+        /* Carousel 高度修正 */
+        .full-vh-carousel { 
+            height: calc(100vh - var(--nav-height)); 
+            overflow: hidden; 
+            position: relative;
+        }
+        .full-vh-carousel .carousel-inner { 
+            height: 100%; 
+            position: relative;
+        }
+        .full-vh-carousel .carousel-item {
+            height: 100%;
+            background-position: center;
+            background-size: cover;
+            position: absolute;
+            top: 0; 
+            left: 0;
+            width: 100%;
+            opacity: 0;
+            transition: opacity var(--transition-duration) ease-in-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .full-vh-carousel .carousel-item.active {
+            opacity: 1;
+            z-index: 2;
+        }
+
+        /* 滿版影片 */
+        .carousel-item video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            position: absolute;
+            top: 0; left: 0;
+        }
+
+        .slide-overlay { 
+            position: absolute; 
+            inset: 0; 
+            background: linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.35)); 
+            pointer-events: none; 
+            z-index: 1;
+        }
+        .slide-watermark { 
+            position: absolute; 
+            top: 50%; 
+            left: 50%; 
+            transform: translate(-50%, -50%); 
+            font-size: clamp(48px, 18vw, 220px); 
+            font-weight: 800; 
+            letter-spacing: 6px; 
+            color: rgba(255,255,255,0.14); 
+            pointer-events: none; 
+            white-space: nowrap; 
+            z-index: 1;
+        }
+        
+        /* 更新左下角標題區域樣式 - 添加三角形裝飾 */
+        .carousel-caption-left { 
+            position: absolute; 
+            left: 0; 
+            bottom: 0; 
+            text-align: left; 
+            z-index: 2;
+            padding: 2rem;
+            width: 50%;
+            max-width: 400px;
+            background: linear-gradient(
+                75deg,
+                rgba(0, 0, 0, 0.7) 0%,
+                rgba(0, 0, 0, 0.7) 85%,
+                transparent 85.5%
+            );
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 0 0);
+        }
+        
+        /* 添加三角形裝飾元素 */
+        .carousel-caption-left::before {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            left: 0;
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 20px 20px 0 0;
+            border-color: rgba(0, 0, 0, 0.7) transparent transparent transparent;
+            z-index: 2;
+        }
+        
+        .carousel-caption-left h5, .carousel-caption-left p { 
+            color: #fff; 
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8); 
+            margin-bottom: 0.5rem;
+        }
+        
+        .carousel-caption-left h5 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        
+        .carousel-caption-left p {
+            font-size: 1.1rem;
+            font-weight: 400;
+            opacity: 0.9;
+        }
+        
+        /* 暫停按鈕樣式 */
+        .pause-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0,0,0,0.5);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+            z-index: 10;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            user-select: none;
+        }
+        
+        .pause-badge:hover {
+            background: rgba(0,0,0,0.7);
+            transform: scale(1.05);
+        }
+        
+        .pause-badge.paused::before {
+            content: "▶ ";
+            font-size: 0.8rem;
+        }
+        
+        .pause-badge:not(.paused)::before {
+            content: "❚❚ ";
+            font-size: 0.8rem;
+        }
+
+        /* 指示器樣式 */
+        .carousel-indicators {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 3;
+            justify-content: center; /* 添加此行確保居中 */
+            margin: 0; /* 移除默認margin */
+            padding: 0; /* 移除默認padding */
+            list-style: none; /* 移除清單樣式 */
+        }
+        
+        .carousel-indicators button {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.5);
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .carousel-indicators button.active {
+            background: #5e0f0f;
+        }
+
+        /* 控制按鈕樣式 */
+        .carousel-control-prev, .carousel-control-next {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 3;
+            width: 50px; 
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.3);
+            opacity: 0.7; 
+            transition: opacity 0.3s;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+        }
+        
+        .carousel-control-prev { left: 20px; }
+        .carousel-control-next { right: 20px; }
+        
+        .carousel-control-prev:hover,
+        .carousel-control-next:hover { 
+            opacity: 0.9; 
+        }
+
+        /* 進度條 */
+        .carousel-progress {
+            position: absolute;
+            bottom: 0; 
+            left: 0;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            width: 100%;
+            z-index: 3;
+        }
+        
+        .carousel-progress-bar {
+            height: 100%;
+            background: #fff;
+            width: 0%;
+            transition: width linear;
+        }
+
+        /* 手機全版選單 overlay */
+        .mobile-overlay {
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease-in-out;
+            z-index: 1999;
+        }
+        
+        .mobile-overlay.active { opacity: 1; pointer-events: auto; }
+
+        /* 手機全版選單 */
+        .mobile-menu {
+            position: fixed; 
+            top: 0; left: 0; 
+            width: 100%; height: 100%;
+            background: rgba(255,255,255,0.28);
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            z-index: 2000; 
+            padding: 2rem; 
+            overflow-y: auto;
+        }
+        
+        .mobile-menu.active { transform: translateX(0); }
+        
+        .mobile-menu a { 
+            display: block; 
+            padding: 0.75rem 0; 
+            font-size: 1.5rem; 
+            color: #000; 
+            text-decoration: none; 
+        }
+        
+        .mobile-menu .submenu a { 
+            padding-left: 1.5rem; 
+            font-size: 1.2rem; 
+        }
+        
+        .mobile-menu .submenu { 
+            max-height: 0; 
+            overflow: hidden; 
+            transition: max-height 0.3s ease-in-out; 
+        }
+        
+        .mobile-menu .submenu.active { 
+            max-height: 300px; 
+        }
+
+        .close-menu {
+            position: absolute; 
+            top: 1rem; 
+            right: 1rem;
+            font-size: 2rem; 
+            background: none; 
+            border: none;
+            cursor: pointer; 
+            z-index: 2001;
+        }
+
+        /* 新聞輪播樣式 */
+        .news-section {
+            padding: 2rem 0;
+            background-color: #f8f9fa;
+        }
+
+        .news-section h2 {
+            display: inline-block;            /* 讓 ::before 的 margin:auto 能置中 */
+            font-size: 28px;
+            margin: 0;
+            position: relative;
+            
+            }
+            .news-section h2::before {
+            content: "";
+            display: block;
+            width: 80px;                       /* 線的長度，可調 */
+            height: 4px;                       /* 線的粗細，可調 */
+            margin: 0 auto 10px;               /* 下方間距 10px（到標題） */
+            background: #8b0010;               /* 線的顏色（可改） */
+            border-radius: 2px;                /* 圓角（選用） */
+            text-align: center;
+            }
+        
+        .news-carousel .card {
+            border: none;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .news-carousel .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .news-carousel .card-img-top {
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .news-carousel .card-body {
+            padding: 1.5rem;
+        }
+        
+        .news-carousel .card-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+        
+        .news-carousel .carousel-control-prev,
+        .news-carousel .carousel-control-next {
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0.8;
+        }
+        
+        .news-carousel .carousel-control-prev {
+            left: -20px;
+        }
+        
+        .news-carousel .carousel-control-next {
+            right: -20px;
+        }
+        
+        /* 新聞輪播指示器 - 修復變形問題 */
+    .news-carousel .carousel-indicators {
+        bottom: -40px;
+    }
+    
+    .news-carousel .carousel-indicators button {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background-color: rgba(0, 0, 0, 0.3);
+        transition: all 0.3s ease;
+        border: none;
+    }
+    
+    .news-carousel .carousel-indicators .active {
+        background-color: #5e0f0f;
+        /* 使用等比例縮放替代 transform: scale() */
+        width: 16px;
+        height: 16px;
+        margin-top: -2px; /* 微調位置以保持垂直居中 */
+    }
+
+        @media (max-width: 991.98px) { 
+            .navbar-collapse { display: none !important; } 
+            
+            /* 回應式調整 */
+            .carousel-caption-left {
+                width: 70%;
+                padding: 1.5rem;
+            }
+            
+            .carousel-caption-left h5 {
+                font-size: 1.4rem;
+            }
+            
+            .carousel-caption-left p {
+                font-size: 1rem;
+            }
+        }
+        
+        @media (min-width: 992px) {
+            .navbar-toggler {
+                display: none;
+            }
+            
+            .mobile-overlay,
+            .mobile-menu {
+                display: none;
+            }
+        }
+        
+        @media (max-width: 576px) {
+            .carousel-caption-left {
+                width: 80%;
+                padding: 1rem;
+            }
+            
+            .carousel-caption-left h5 {
+                font-size: 1.2rem;
+            }
+            
+            .carousel-caption-left p {
+                font-size: 0.9rem;
+            }
+            
+            .carousel-control-prev, 
+            .carousel-control-next {
+                width: 40px;
+                height: 40px;
+            }
+            
+            .pause-badge {
+                top: 0.5rem;
+                right: 0.5rem;
+                padding: 0.3rem 0.6rem;
+                font-size: 0.8rem;
+            }
+            
+            .news-carousel .card-img-top {
+                height: 150px;
+            }
+            
+            .news-carousel .card-body {
+                padding: 1rem;
+            }
+            
+            .news-carousel .card-title {
+                font-size: 1rem;
+            }
+        }
+
+        /*新聞列表樣式*/
+        .news-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px 0;
+        border-bottom: 1px solid #ccc;
+        }
+
+        .news-date {
+        flex-shrink: 0;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        background-color: #444;
+        color: white;
+        font-size: 12px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        line-height: 1.2;
+        }
+
+        .news-content {
+        flex-grow: 1;
+        margin-left: 15px;
+        font-size: 14px;
+        }
+
+        .news-link {
+        color: inherit;
+        text-decoration: none;
+        }
+
+        .news-arrow {
+        flex-shrink: 0;
+        font-size: 20px;
+        color: #555;
+        }
+
+        /*頁尾樣式*/
+        .site-footer {
+      background-color: #003366; /* 藍色系 */
+      color: #fff;
+      padding: 2rem 1rem;
+      font-size: 0.95rem;
+    }
+    .site-footer a {
+      color: #fff;
+      text-decoration: none;
+    }
+    .site-footer a:hover {
+      text-decoration: underline;
+    }
+    .site-footer .footer-links {
+      margin-bottom: 1rem;
+    }
+    .site-footer .social-icons a {
+      font-size: 1.3rem;
+      margin-right: 10px;
+      color: #fff;
+    }
+    .site-footer .social-icons a:hover {
+      color: #ffcc00;
+    }
+    .site-footer .copyright {
+      font-size: 0.85rem;
+      margin-top: 1rem;
+      border-top: 1px solid rgba(255,255,255,0.3);
+      padding-top: 0.8rem;
+    }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-fixed fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#"><img src="https://www.cust.edu.tw/www/img/layout/logo.png" height="40"></a>
+            <button class="navbar-toggler" type="button" id="menuToggle">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    {menuItems.map((item) => (
+                        item.children.length > 0 ? (
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-three-dots-vertical"></i> {item.title}
+                                </a>
+                                <ul class="dropdown-menu">
+                                    {item.children.map((sub) => (
+                                        <li><a class="dropdown-item" href={sub.link}>{sub.title}</a></li>
+                                    ))}
+                                </ul>
+                            </li>
+                        ) : (
+                            <li class="nav-item">
+                                <a class="nav-link" href={item.link}>
+                                    <i class="bi bi-three-dots-vertical"></i> {item.title}
+                                </a>                        
+                            </li>
+                        )
+                    ))}
+                    <li class="nav-item"><a class="btn btn-sm btn-outline-dark ms-lg-3" href="#">搜尋</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 手機全版選單背景遮罩 -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- 手機全版選單 -->
+    <div class="mobile-menu" id="mobileMenu">
+        <button class="close-menu" id="closeMenu">×</button>
+
+        {menuItems.map((item) => (
+            item.children.length > 0 ? (
+                <div class="mobile-item">
+                    <a href="#" class="mobile-main">{item.title}</a>
+                    <div class="submenu">
+                        {item.children.map((sub) => (
+                            <a href={sub.link}>{sub.title}</a>
+                        ))}
+                    </div>
+                </div>
+            ) : (
+                <a href={item.link}>{item.title}</a>
+            )
+        ))}
+        <a href="#">聯絡我們</a>
+    </div>
+
+    <main>
+        <!-- 主輪播 - 自訂實現 -->
+        <div id="heroCarousel" class="full-vh-carousel">
+            <div class="carousel-progress">
+                <div class="carousel-progress-bar" id="carouselProgress"></div>
+            </div>
+            <div class="carousel-indicators" id="carouselIndicators">
+                {carousel.map((_, index) => (
+                    <button 
+                        data-index={index} 
+                        class={index === 0 ? "active" : ""}
+                    ></button>
+                ))}
+            </div>
+            
+            
+            <div class="carousel-inner">
+                <!-- REPEATING AREA: MAIN CAROUSEL START -->
+                
+                {carousel.map((item, index) => (
+                <div class={`carousel-item ${index === 0 ? 'active' : ''}`} data-duration={item.duration}>
+                    {item.type === 'video' ? (
+                         <div class="pause-badge" id="pauseButton">暫停</div>
+                         <video id={`slideVideo${index}`} autoplay muted playsinline loop>
+                            <source src={item.image} type="video/mp4" />
+                            您的瀏覽器不支援影片播放。
+                        </video>
+                    ) : item.type === 'iframe' && item.content ? (
+                         <div class="pause-badge" id="pauseButton">暫停</div>
+                         <Fragment set:html={item.content} />
+                    ) : (
+                         <div class="pause-badge" id="pauseButton">暫停</div>
+                         <img src={item.image} class="d-block w-100 h-100 object-fit-cover" alt={item.title} />
+                    )}
+                   
+                    <div class="slide-overlay"></div>
+                    <div class="slide-watermark">BETA</div>
+                    <div class="carousel-caption-left">
+                        <h5>{item.title}</h5>
+                        <p>{item.summary}</p>
+                    </div>
+                </div>
+            ))}
+                
+                <!-- REPEATING AREA: MAIN CAROUSEL END -->
+            </div>
+            <button class="carousel-control-prev" id="carouselPrev">
+                &#10094;
+            </button>
+            <button class="carousel-control-next" id="carouselNext">
+                &#10095;
+            </button>
+        </div>
+
+        <!-- 焦點新聞 (Kind 3) -->
+        {focusNews.length > 0 && (
+        <section class="news-section">
+            <div class="container">
+                <center><h2 class="text-center mb-4">校園焦點</h2></center>
+                <div id="focusNewsCarousel" class="carousel slide news-carousel" data-bs-ride="carousel">
+                    <div class="carousel-indicators">
+                        {Array.from({ length: Math.ceil(focusNews.length / 3) }).map((_, i) => (
+                        <button type="button" data-bs-target="#focusNewsCarousel" data-bs-slide-to={i} class={i === 0 ? "active" : ""} aria-current={i === 0 ? "true" : "false"}></button>
+                    ))}
+                    </div>
+                    <div class="carousel-inner">
+                        {Array.from({ length: Math.ceil(focusNews.length / 3) }).map((_, slideIndex) => (
+                            <div class={`carousel-item ${slideIndex === 0 ? 'active' : ''}`}>
+                                <div class="row">
+                                    {focusNews.slice(slideIndex * 3, (slideIndex + 1) * 3).map((item) => (
+                                        <div class="col-md-4 mb-4">
+                                            <div class="card h-100">
+                                                <img src={item.data.image} class="card-img-top" alt={item.data.title} />
+                                                <div class="card-body">
+                                                    <h5 class="card-title text-truncate">{item.data.title}</h5>
+                                                    <p class="card-text text-truncate">{item.data.summary}</p>
+                                                    <a href={`/news/${item.slug}`} class="stretched-link"></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <button class="carousel-control-prev" type="button" data-bs-target="#focusNewsCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#focusNewsCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+        )}
+
+        <!-- 新聞集錦 (Kind 4) -->
+        {highlights.length > 0 && (
+        <section class="news-section bg-white">
+            <div class="container">
+                <center><h2 class="text-center mb-4">新聞集錦</h2></center>
+                <div id="highlightsCarousel" class="carousel slide news-carousel" data-bs-ride="carousel">
+                    <div class="carousel-indicators">
+                        {Array.from({ length: Math.ceil(highlights.length / 3) }).map((_, i) => (
+                        <button type="button" data-bs-target="#highlightsCarousel" data-bs-slide-to={i} class={i === 0 ? "active" : ""} aria-current={i === 0 ? "true" : "false"}></button>
+                    ))}
+                    </div>
+                    <div class="carousel-inner">
+                        {Array.from({ length: Math.ceil(highlights.length / 3) }).map((_, slideIndex) => (
+                            <div class={`carousel-item ${slideIndex === 0 ? 'active' : ''}`}>
+                                <div class="row">
+                                    {highlights.slice(slideIndex * 3, (slideIndex + 1) * 3).map((item) => (
+                                        <div class="col-md-4 mb-4">
+                                            <div class="card h-100">
+                                                <img src={item.data.image} class="card-img-top" alt={item.data.title} />
+                                                <div class="card-body">
+                                                    <h5 class="card-title text-truncate">{item.data.title}</h5>
+                                                    <p class="card-text text-truncate">{item.data.summary}</p>
+                                                    <a href={`/news/${item.slug}`} class="stretched-link"></a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <button class="carousel-control-prev" type="button" data-bs-target="#highlightsCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#highlightsCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+        )}
+
+        <!-- 一般公告 (Kind 1) & 榮譽榜 (Kind 2) -->
+        <section class="container my-5">
+            <div class="row">
+                <!-- 一般公告 -->
+                <div class="col-lg-6 mb-4">
+                    <h2 class="mb-4" style="border-left: 5px solid #003366; padding-left: 10px;">一般公告</h2>
+                    {generalNews.map((item) => {
+                        const date = new Date(item.data.date);
+                        const month = date.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                        const day = date.getDate().toString().padStart(2, '0');
+                        
+                        return (
+                            <div class="news-item">
+                                <div class="news-date">
+                                    <div style="font-size: 14px; font-weight: bold;">{day}</div>
+                                    <div style="font-size: 10px;">{month}</div>
+                                </div>
+                                <div class="news-content">
+                                    <a href={`/news/${item.slug}`} class="news-link">
+                                        <div class="fw-bold text-truncate" style="max-width: 350px;">{item.data.title}</div>
+                                        <div class="text-muted small text-truncate" style="max-width: 350px;">{item.data.summary}</div>
+                                    </a>
+                                </div>
+                                <div class="news-arrow">
+                                    <a href={`/news/${item.slug}`} class="news-link"><i class="bi bi-chevron-right"></i></a>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                <!-- 榮譽榜 -->
+                 <div class="col-lg-6 mb-4">
+                    <h2 class="mb-4" style="border-left: 5px solid #d9534f; padding-left: 10px;">榮譽榜</h2>
+                    {honorRoll.map((item) => {
+                        const date = new Date(item.data.date);
+                        const month = date.toLocaleString('en-US', { month: 'short' }).toUpperCase();
+                        const day = date.getDate().toString().padStart(2, '0');
+                        
+                        return (
+                            <div class="news-item">
+                                <div class="news-date" style="background-color: #d9534f;">
+                                    <div style="font-size: 14px; font-weight: bold;">{day}</div>
+                                    <div style="font-size: 10px;">{month}</div>
+                                </div>
+                                <div class="news-content">
+                                    <a href={`/news/${item.slug}`} class="news-link">
+                                        <div class="fw-bold text-truncate" style="max-width: 350px;">{item.data.title}</div>
+                                        <div class="text-muted small text-truncate" style="max-width: 350px;">{item.data.summary}</div>
+                                    </a>
+                                </div>
+                                <div class="news-arrow">
+                                    <a href={`/news/${item.slug}`} class="news-link"><i class="bi bi-chevron-right"></i></a>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        </section>
+
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-3 mb-4">
+                    <h5 class="mb-3">校區資訊</h5>
+                    <p class="mb-1"><strong>台北校區</strong></p>
+                    <p class="mb-1">11581 台北市南港區研究院路三段245號</p>
+                    <p class="mb-3">電話：(02) 2654-6387</p>
+                    
+                    <p class="mb-1"><strong>新竹校區</strong></p>
+                    <p class="mb-1">30401 新竹縣橫山鄉中華街200號</p>
+                    <p class="mb-3">電話：(03) 593-5707</p>
+                    
+                    <p class="mb-1"><strong>雲林校區</strong></p>
+                    <p class="mb-1">64641 雲林縣古坑鄉崁腳村南七路5號</p>
+                    <p class="mb-0">電話：(05) 636-0336</p>
+                </div>
+                
+                <div class="col-md-3 mb-4 footer-links">
+                    <h5 class="mb-3">快速連結</h5>
+                    <div class="d-flex flex-column gap-2">
+                        <a href="#">關於中華</a>
+                        <a href="#">學術單位</a>
+                        <a href="#">行政單位</a>
+                        <a href="#">招生資訊</a>
+                        <a href="#">圖書館</a>
+                            <a href="#">校園地圖</a>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-4 footer-links">
+                    <h5 class="mb-3">相關資源</h5>
+                    <div class="d-flex flex-column gap-2">
+                            <a href="#">學生資訊系統</a>
+                        <a href="#">教職員資訊系統</a>
+                        <a href="#">校友服務</a>
+                        <a href="#">推廣教育中心</a>
+                        <a href="#">產學合作處</a>
+                    </div>
+                </div>
+                
+                <div class="col-md-3 mb-4">
+                    <h5 class="mb-3">關注我們</h5>
+                    <div class="social-icons mb-3">
+                        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+                        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                        <a href="#" aria-label="Youtube"><i class="bi bi-youtube"></i></a>
+                        <a href="#" aria-label="Line"><i class="bi bi-line"></i></a>
+                    </div>
+                    <div>
+                        <img src="https://www.cust.edu.tw/www/img/layout/logo.png" alt="Logo" style="background: white; padding: 5px; border-radius: 4px; max-width: 150px;">
+                    </div>
+                </div>
+            </div>
+            
+            <hr style="border-color: rgba(255,255,255,0.2);">
+            
+            <div class="mb-2">
+                <a href="#">行事曆</a> |
+                <a href="#">法令規章</a> |
+                <a href="#">校務公開</a> |
+                <a href="#">資訊安全專區</a> |
+                <a href="#">單位信箱及電話</a> |
+                <a href="#">隱私權及資訊安全政策</a>
+            </div>
+            
+            <div class="copyright">
+                Copyright © 2025 中華科技大學 China University of Science and Technology
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 获取DOM元素 - 主轮播相关
+        const carousel = document.getElementById("heroCarousel");
+        const progressBar = document.getElementById("carouselProgress");
+        const carouselItems = document.querySelectorAll('#heroCarousel .carousel-item');
+        const indicators = document.querySelectorAll('#carouselIndicators button');
+        const prevButton = document.getElementById("carouselPrev");
+        const nextButton = document.getElementById("carouselNext");
+        // 注意：這裡可能會有多個暫停按鈕（每個slide一個），或者只有一個全局的
+        // 原始代碼中是每個 .carousel-item 裡都有一個 .pause-badge id="pauseButton"
+        // id 應該唯一，這裡是原始代碼的問題，我們改為用全局事件委託或 class
+        const pauseButtons = document.querySelectorAll(".pause-badge");
+        
+        // 轮播状态
+        let currentIndex = 0;
+        let carouselInterval;
+        let isPaused = false;
+        let progressTransitionValue = '';
+
+        // 初始化轮播
+        function initCarousel() {
+            if (carouselItems.length === 0) return; // 安全檢查
+            showSlide(currentIndex);
+            startCarouselTimer();
+        }
+
+        // 显示指定索引的幻灯片
+        function showSlide(index) {
+             if (carouselItems.length === 0) return;
+            // 確保 index 在範圍內
+            if (index < 0) index = carouselItems.length - 1;
+            if (index >= carouselItems.length) index = 0;
+
+            carouselItems.forEach(item => item.classList.remove('active'));
+            carouselItems[index].classList.add('active');
+            
+            indicators.forEach(indicator => indicator.classList.remove('active'));
+            if(indicators[index]) indicators[index].classList.add('active');
+            
+            currentIndex = index;
+            
+            const duration = parseInt(carouselItems[index].getAttribute('data-duration')) || 8000;
+            updateProgressBar(duration);
+            
+            return duration;
+        }
+
+        // 启动轮播计时器
+        function startCarouselTimer() {
+            clearInterval(carouselInterval);
+            
+            if (isPaused) return;
+            if (carouselItems.length === 0) return;
+            
+            const duration = parseInt(carouselItems[currentIndex].getAttribute('data-duration')) || 8000;
+            
+            carouselInterval = setInterval(() => {
+                nextSlide();
+            }, duration);
+        }
+
+        // 更新进度条
+        function updateProgressBar(duration) {
+            if (!progressBar) return;
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%';
+            
+            void progressBar.offsetWidth;
+            
+            progressTransitionValue = `width ${duration}ms linear`;
+            
+            progressBar.style.transition = progressTransitionValue;
+            progressBar.style.width = '100%';
+        }
+
+        // 暂停进度条动画
+        function pauseProgressBar() {
+            if (!progressBar) return;
+            const currentWidth = progressBar.offsetWidth;
+            const containerWidth = progressBar.parentElement.offsetWidth;
+            const percentage = (currentWidth / containerWidth) * 100;
+            
+            progressBar.style.transition = 'none';
+            progressBar.style.width = percentage + '%';
+        }
+
+        // 恢复进度条动画
+        function resumeProgressBar() {
+            if (!progressBar) return;
+            const currentWidth = progressBar.offsetWidth;
+            const containerWidth = progressBar.parentElement.offsetWidth;
+            const remainingPercentage = 100 - (currentWidth / containerWidth) * 100;
+            
+            const totalDuration = parseInt(carouselItems[currentIndex].getAttribute('data-duration')) || 8000;
+            const remainingTime = totalDuration * (remainingPercentage / 100);
+            
+            progressBar.style.transition = `width ${remainingTime}ms linear`;
+            progressBar.style.width = '100%';
+        }
+
+        // 切换到下一张幻灯片
+        function nextSlide() {
+            currentIndex = (currentIndex + 1) % carouselItems.length;
+            showSlide(currentIndex);
+            startCarouselTimer();
+        }
+
+        // 切换到上一张幻灯片
+        function prevSlide() {
+            currentIndex = (currentIndex - 1 + carouselItems.length) % carouselItems.length;
+            showSlide(currentIndex);
+            startCarouselTimer();
+        }
+
+        // 切换到指定索引的幻灯片
+        function goToSlide(index) {
+            showSlide(index);
+            startCarouselTimer();
+        }
+
+        // 切换暂停状态
+        function togglePause() {
+            isPaused = !isPaused;
+            
+            if (isPaused) {
+                clearInterval(carouselInterval);
+                pauseProgressBar();
+                pauseButtons.forEach(btn => {
+                    btn.textContent = '播放';
+                    btn.classList.add('paused');
+                });
+            } else {
+                resumeProgressBar();
+                startCarouselTimer();
+                pauseButtons.forEach(btn => {
+                    btn.textContent = '暫停';
+                    btn.classList.remove('paused');
+                });
+            }
+        }
+
+        // 事件监听
+        if (prevButton) prevButton.addEventListener('click', () => {
+            prevSlide();
+            // 手动切换后，如果不是暂停状态，重置计时器
+            if (!isPaused) startCarouselTimer();
+        });
+
+        if (nextButton) nextButton.addEventListener('click', () => {
+            nextSlide();
+            if (!isPaused) startCarouselTimer();
+        });
+        
+        indicators.forEach((indicator, index) => {
+            indicator.addEventListener('click', () => {
+                goToSlide(index);
+                if (!isPaused) startCarouselTimer();
+            });
+        });
+        
+        pauseButtons.forEach(btn => {
+            btn.addEventListener('click', togglePause);
+        });
+        
+        // 鼠标悬停暂停（可选，根据需求开启）
+        /*
+        carousel.addEventListener('mouseenter', () => {
+            if (!isPaused) {
+                clearInterval(carouselInterval);
+                pauseProgressBar();
+            }
+        });
+        
+        carousel.addEventListener('mouseleave', () => {
+            if (!isPaused) {
+                resumeProgressBar();
+                startCarouselTimer();
+            }
+        });
+        */
+
+        // 启动
+        document.addEventListener('DOMContentLoaded', initCarousel);
+
+        // 手機選單控制
+        const menuToggle = document.getElementById('menuToggle');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const closeMenu = document.getElementById('closeMenu');
+        const mobileOverlay = document.getElementById('mobileOverlay');
+
+        function toggleMenu() {
+            mobileMenu.classList.toggle('active');
+            mobileOverlay.classList.toggle('active');
+            document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+        }
+
+        if (menuToggle) menuToggle.addEventListener('click', toggleMenu);
+        if (closeMenu) closeMenu.addEventListener('click', toggleMenu);
+        if (mobileOverlay) mobileOverlay.addEventListener('click', toggleMenu);
+
+        // 手機版子選單展開/收起
+        const mobileItems = document.querySelectorAll('.mobile-item');
+        mobileItems.forEach(item => {
+            const mainLink = item.querySelector('.mobile-main');
+            const submenu = item.querySelector('.submenu');
+            
+            mainLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                submenu.classList.toggle('active');
+            });
+        });
+    </script>
+</body>
+</html>

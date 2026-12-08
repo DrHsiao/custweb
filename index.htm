@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>中華科技大學 beta</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="/include/style.css">    
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-fixed fixed-top">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#"><img src="https://www.cust.edu.tw/www/img/layout/logo.png" height="40"></a>
+            <button class="navbar-toggler" type="button" id="menuToggle">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i> 關於中華</a>                        
+                    </li>
+
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i> 學術單位</a>                        
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i> 行政單位</a>                        
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i> 招生資訊</a>                        
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i> 新竹校區</a>                        
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#">子選單 1</a></li>
+                            <li><a class="dropdown-item" href="#">子選單 2</a></li>
+                        </ul> 
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i> 雲林校區</a>  
+                        <ul class="dropdown-menu">
+                            <li><a class="dropdown-item" href="#">子選單 1</a></li>
+                            <li><a class="dropdown-item" href="#">子選單 2</a></li>
+                        </ul>                      
+                    </li>
+                    
+                    
+                    <li class="nav-item"><a class="btn btn-sm btn-outline-dark ms-lg-3" href="#">搜尋</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 手机全版选单背景遮罩 -->
+    <div class="mobile-overlay" id="mobileOverlay"></div>
+
+    <!-- 手机全版选单 -->
+    <div class="mobile-menu" id="mobileMenu">
+        <button class="close-menu" id="closeMenu">×</button>
+
+        <a href="#">關於中華</a>
+        <a href="#">行政單位</a>
+        <a href="#">學術單位</a>
+        <a href="#">招生資訊</a>
+        <div class="mobile-item">
+            <a href="#" class="mobile-main">新竹校區</a>
+            <div class="submenu">
+                <a href="#">子選單 1</a>
+                <a href="#">子選單 2</a>
+            </div>
+        </div>
+        <div class="mobile-item">
+            <a href="#" class="mobile-main">雲林校區</a>
+            <div class="submenu">
+                <a href="#">子選單 1</a>
+                <a href="#">子選單 2</a>
+            </div>
+        </div>
+        <a href="#">聯絡我們</a>
+    </div>
+
+    <main>
+        <!-- 主轮播 - 自定义实现 -->
+        <div id="heroCarousel" class="full-vh-carousel">
+            <div class="carousel-progress">
+                <div class="carousel-progress-bar" id="carouselProgress"></div>
+            </div>
+            <div class="carousel-indicators" id="carouselIndicators">
+                <button class="active" data-index="0"></button>
+                <button data-index="1"></button>
+                <button data-index="2"></button>
+                <button data-index="3"></button>
+                <button data-index="4"></button>
+            </div>
+            
+            
+            <div class="carousel-inner">
+                <!-- 影片 - 停留10秒 -->
+                <div class="carousel-item active" data-duration="6000">
+                    <div class="pause-badge" id="pauseButton">暫停</div>
+                    <!--iframe width="100%" height="100%" 
+                        src="https://www.youtube.com/embed/KhlAcG5dBos?si=yFegbGFi75Jp9_IT&controls=0&autoplay=1&mute=1" 
+                        title="YouTube video player" frameborder="0" 
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe-->
+                    <video id="slideVideo1" autoplay muted playsinline loop>
+                        <source src="http://www.cust.edu.tw/www/about/video/2.mp4" type="video/mp4">
+                        您的瀏覽器不支援影片播放。
+                    </video>
+                    <div class="slide-overlay"></div>
+                    <div class="slide-watermark">BETA</div>
+                    <div class="carousel-caption-left">
+                        <h5>主題一 YouTube</h5>
+                        <p>第一個節目 - 停留6秒。</p>
+                    </div>
+                </div>
+
+                <!-- 圖片 - 停留5秒 -->
+                <div class="carousel-item" style="background-image:url('https://picsum.photos/id/1015/2000/1200');" data-duration="5000">
+                    <div class="pause-badge" id="pauseButton">暫停</div>
+                    <iframe src="https://www.google.com/maps/embed?pb=!4v1758518162939!6m8!1m7!1sr1fy-MAu5m6l10S3as7ERw!2m2!1d25.03772536225877!2d121.6100277329524!3f183.78225249286263!4f-5.846173758934924!5f2.4930901955642546" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    <span class="slide-overlay"></span>
+                    <div class="slide-watermark">BETA</div>
+                    <div class="carousel-caption-left">
+                        <h5>主題二 Google Map</h5>
+                        <p>第二個節目 - 停留5秒。</p>
+                    </div>
+                </div>
+
+                <!-- 影片 - 停留15秒 -->
+                <div class="carousel-item" data-duration="5000">
+                    <div class="pause-badge" id="pauseButton">暫停</div>
+                    <video id="slideVideo2" autoplay muted playsinline loop>
+                        <source src="http://www.cust.edu.tw/www/about/video/2017.mp4" type="video/mp4">
+                        您的瀏覽器不支援影片播放。
+                    </video>
+                    <div class="slide-overlay"></div>
+                    <div class="slide-watermark">BETA</div>
+                    <div class="carousel-caption-left">
+                        <h5>主題三 影片</h5>
+                        <p>第三個節目 - 停留5秒。</p>
+                    </div>
+                </div>
+                
+                <!-- 圖片 - 停留8秒 -->
+                <div class="carousel-item" style="background-image:url('https://picsum.photos/id/1016/2000/1200');" data-duration="8000">
+                    <iframe src="https://www.google.com/maps/embed?pb=!4v1758517736577!6m8!1m7!1swlzhWkEq5EWD8ES_O-mzFg!2m2!1d25.03421639584302!2d121.6095466459581!3f117.3107368946585!4f21.23487000848263!5f0.7820865974627469" width="100%" height="100%" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+                    <div class="pause-badge" id="pauseButton">暫停</div>
+                    <span class="slide-overlay"></span>
+                    <div class="slide-watermark">BETA</div>
+                    <div class="carousel-caption-left">
+                        <h5>主題四 Google Map</h5>
+                        <p>第四個節目 - 停留8秒。</p>
+                    </div>
+                </div>
+
+                <!-- youtube - 停留8秒 -->
+                <div class="carousel-item" data-duration="8000">
+                    <video id="slideVideo1" autoplay muted playsinline loop>
+                        <source src="http://www.cust.edu.tw/www/about/video/2017.mp4" type="video/mp4">
+                        您的瀏覽器不支援影片播放。
+                    </video>
+                    <div class="pause-badge" id="pauseButton">暫停</div>
+                    <span class="slide-overlay"></span>
+                    <div class="slide-watermark">BETA</div>
+                    <div class="carousel-caption-left">
+                        <h5>主題五 影片</h5>
+                        <p>第五個節目 - 停留8秒。</p>
+                    </div>
+                </div>
+            </div>
+            <button class="carousel-control-prev" id="carouselPrev">
+                &#10094;
+            </button>
+            <button class="carousel-control-next" id="carouselNext">
+                &#10095;
+            </button>
+        </div>
+
+        <!-- 焦點1 -->
+        <section class="news-section">
+            <div class="container">
+                <center><h2 class="text-center mb-4">校園焦點</h2></center>
+                <div id="ntuNewsCarousel1" class="carousel slide news-carousel" data-bs-ride="carousel">
+                    <!-- 指示點 -->
+                    <div class="carousel-indicators">
+                        <button type="button" data-bs-target="#ntuNewsCarousel1" data-bs-slide-to="0" class="active" aria-current="true"></button>
+                        <button type="button" data-bs-target="#ntuNewsCarousel1" data-bs-slide-to="1"></button>
+                    </div>
+
+                    <!-- 輪播內容 -->
+                    <div class="carousel-inner">
+                        <!-- 第一頁 -->
+                        <div class="carousel-item active">
+                            <div class="row">
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://imgcdn.cna.com.tw/www/postwrite/2025/20250623/00405387.20250623783465112M.jpg" class="card-img-top" alt="新聞1">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園焦點 1</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://www.cust.edu.tw/www/post/files/hsiao/827.jpg" class="card-img-top" alt="新聞2">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園焦點 2</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1020/600/400" class="card-img-top" alt="新聞3">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園焦點 3</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 第二頁 -->
+                        <div class="carousel-item">
+                            <div class="row">
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1035/600/400" class="card-img-top" alt="新聞4">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園焦點 4</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1039/600/400" class="card-img-top" alt="新聞5">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園焦點 5</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1043/600/400" class="card-img-top" alt="新聞6">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園焦點 6</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 左右控制 -->
+                    <button class="carousel-control-prev" type="button" data-bs-target="#ntuNewsCarousel1" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">上一頁</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#ntuNewsCarousel1" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">下一頁</span>
+                    </button>
+                </div>
+                <h2 class="text-center mb-4"><small>瀏覽更多校園焦點</small></h2>
+            </div>
+        </section>
+
+        <!-- 新闻轮播 - 使用Bootstrap 5 -->
+        <section class="news-section">
+            <div class="container">
+                <center><h2 class="text-center mb-4">校園生活</h2></center>
+                <div id="ntuNewsCarousel2" class="carousel slide news-carousel" data-bs-ride="carousel">
+                    <!-- 指示點 -->
+                    <div class="carousel-indicators">
+                        <button type="button" data-bs-target="#ntuNewsCarousel2" data-bs-slide-to="0" class="active" aria-current="true"></button>
+                        <button type="button" data-bs-target="#ntuNewsCarousel2" data-bs-slide-to="1"></button>
+                    </div>
+
+                    <!-- 輪播內容 -->
+                    <div class="carousel-inner">
+                        <!-- 第一頁 -->
+                        <div class="carousel-item active">
+                            <div class="row">
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://www.cust.edu.tw/www/post/files/hsiao/961.png" class="card-img-top" alt="新聞1">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園生活 1</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1025/600/400" class="card-img-top" alt="新聞2">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園生活 2</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1020/600/400" class="card-img-top" alt="新聞3">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園生活 3</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 第二頁 -->
+                        <div class="carousel-item">
+                            <div class="row">
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1035/600/400" class="card-img-top" alt="新聞4">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園生活 4</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1039/600/400" class="card-img-top" alt="新聞5">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園生活 5</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-img-container">
+                                            <img src="https://picsum.photos/id/1043/600/400" class="card-img-top" alt="新聞6">
+                                        </div>
+                                        <div class="card-body">
+                                            <h5 class="card-title">校園生活 6</h5>
+                                            <p class="card-text">這裡是新聞簡介。這裡是新聞簡介。這裡是新聞簡介。</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 左右控制 -->
+                    <button class="carousel-control-prev" type="button" data-bs-target="#ntuNewsCarousel2" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">上一頁</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#ntuNewsCarousel2" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">下一頁</span>
+                    </button>
+                </div>
+                <h2 class="text-center mb-4"><small>瀏覽更多校園生活</small></h2>
+            </div>
+        </section>
+
+        <!--新聞列表-->
+        <section class="news-section">
+            <div class="container py-4">
+                <center><h2 class="text-center mb-4">校園公告</h2></center>
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">SANetwork集團攜手隴華電子及中華科技大學簽署產學合作AI技術與實務場域打造AI人才新基地</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">隴華Taiwan AI獨角獸登場！6/23產學攜手舉辦打造AI高效教育研討會</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+
+                <div class="news-item">
+                    <div class="news-date">
+                        <div>2025</div>
+                        <div>9/10</div>
+                    </div>
+                    <div class="news-content">
+                        <a href="#" class="news-link">本校於5月17日(星期六)盛大舉辦創校157週年校慶系列活動</a>
+                    </div>
+                    <div class="news-arrow">›</div>
+                </div>
+                <h2 class="text-center mb-4"><small>瀏覽更多校園公告</small></h2>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer text-center">
+        <div class="container">
+            <div class="mb-3">
+                <img src="https://www.cust.edu.tw/www/img/about/school_logo.png" alt="Site Logo" style="height:50px;">
+                <div class="fw-bold fs-5 mt-2">中華科技大學<br><span class="fs-6">China University of Science and Technology</span></div>
+            </div>
+            
+            <div>
+                11531 臺北市南港區研究院路三段245號<br>
+                電話：02-2782-1862
+            </div>
+            
+            <div class="social-icons my-3">
+                <a href="#"><i class="bi bi-instagram"></i></a>
+                <a href="#"><i class="bi bi-facebook"></i></a>
+                <a href="#"><i class="bi bi-linkedin"></i></a>
+                <a href="#"><i class="bi bi-youtube"></i></a>
+                <a href="#"><i class="bi bi-envelope"></i></a>
+            </div>
+            
+            <div class="mb-2">
+                <a href="#">行事曆</a> |
+                <a href="#">法令規章</a> |
+                <a href="#">校務公開</a> |
+                <a href="#">資訊安全專區</a> |
+                <a href="#">單位信箱及電話</a> |
+                <a href="#">隱私權及資訊安全政策</a>
+            </div>
+            
+            <div class="copyright">
+                Copyright © 2025 中華科技大學 China University of Science and Technology
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 获取DOM元素 - 主轮播相关
+        const carousel = document.getElementById("heroCarousel");
+        const progressBar = document.getElementById("carouselProgress");
+        const carouselItems = document.querySelectorAll('#heroCarousel .carousel-item');
+        const indicators = document.querySelectorAll('#carouselIndicators button');
+        const prevButton = document.getElementById("carouselPrev");
+        const nextButton = document.getElementById("carouselNext");
+        const pauseButton = document.getElementById("pauseButton");
+        
+        // 轮播状态
+        let currentIndex = 0;
+        let carouselInterval;
+        let isPaused = false;
+        let progressTransitionValue = '';
+
+        // 初始化轮播
+        function initCarousel() {
+            showSlide(currentIndex);
+            startCarouselTimer();
+        }
+
+        // 显示指定索引的幻灯片
+        function showSlide(index) {
+            carouselItems.forEach(item => item.classList.remove('active'));
+            carouselItems[index].classList.add('active');
+            
+            indicators.forEach(indicator => indicator.classList.remove('active'));
+            indicators[index].classList.add('active');
+            
+            currentIndex = index;
+            
+            const duration = parseInt(carouselItems[index].getAttribute('data-duration')) || 8000;
+            updateProgressBar(duration);
+            
+            return duration;
+        }
+
+        // 启动轮播计时器
+        function startCarouselTimer() {
+            clearInterval(carouselInterval);
+            
+            if (isPaused) return;
+            
+            const duration = parseInt(carouselItems[currentIndex].getAttribute('data-duration')) || 8000;
+            
+            carouselInterval = setInterval(() => {
+                nextSlide();
+            }, duration);
+        }
+
+        // 更新进度条
+        function updateProgressBar(duration) {
+            progressBar.style.transition = 'none';
+            progressBar.style.width = '0%';
+            
+            void progressBar.offsetWidth;
+            
+            progressTransitionValue = `width ${duration}ms linear`;
+            
+            progressBar.style.transition = progressTransitionValue;
+            progressBar.style.width = '100%';
+        }
+
+        // 暂停进度条动画
+        function pauseProgressBar() {
+            const currentWidth = progressBar.offsetWidth;
+            const containerWidth = progressBar.parentElement.offsetWidth;
+            const percentage = (currentWidth / containerWidth) * 100;
+            
+            progressBar.style.transition = 'none';
+            progressBar.style.width = percentage + '%';
+        }
+
+        // 恢复进度条动画
+        function resumeProgressBar() {
+            const currentWidth = progressBar.offsetWidth;
+            const containerWidth = progressBar.parentElement.offsetWidth;
+            const remainingPercentage = 100 - (currentWidth / containerWidth) * 100;
+            
+            const totalDuration = parseInt(carouselItems[currentIndex].getAttribute('data-duration')) || 8000;
+            const remainingTime = totalDuration * (remainingPercentage / 100);
+            
+            progressBar.style.transition = `width ${remainingTime}ms linear`;
+            progressBar.style.width = '100%';
+        }
+
+        // 切换到下一张幻灯片
+        function nextSlide() {
+            currentIndex = (currentIndex + 1) % carouselItems.length;
+            showSlide(currentIndex);
+            startCarouselTimer();
+        }
+
+        // 切换到上一张幻灯片
+        function prevSlide() {
+            currentIndex = (currentIndex - 1 + carouselItems.length) % carouselItems.length;
+            showSlide(currentIndex);
+            startCarouselTimer();
+        }
+
+        // 切换到指定索引的幻灯片
+        function goToSlide(index) {
+            showSlide(index);
+            startCarouselTimer();
+        }
+
+        // 切换暂停状态
+        function togglePause() {
+            isPaused = !isPaused;
+            
+            if (isPaused) {
+                clearInterval(carouselInterval);
+                pauseProgressBar();
+                pauseButton.textContent = '播放';
+                pauseButton.classList.add('paused');
+            } else {
+                resumeProgressBar();
+                startCarouselTimer();
+                pauseButton.textContent = '暫停';
+                pauseButton.classList.remove('paused');
+            }
+        }
+
+        // 卡片滾動動畫效果
+        function initCardScrollAnimation() {
+            const cards = document.querySelectorAll('.news-carousel .card');
+            
+            const cardObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('in-view');
+                    }
+                });
+            }, {
+                threshold: 0.3,
+                rootMargin: '0px 0px -50px 0px'
+            });
+            
+            cards.forEach(card => {
+                cardObserver.observe(card);
+            });
+        }
+
+        // 初始化主轮播
+        document.addEventListener('DOMContentLoaded', function() {
+            initCarousel();
+            initCardScrollAnimation();
+            
+            // 添加事件监听器 - 轮播控制
+            prevButton.addEventListener('click', () => {
+                prevSlide();
+            });
+            
+            nextButton.addEventListener('click', () => {
+                nextSlide();
+            });
+            
+            indicators.forEach((indicator, index) => {
+                indicator.addEventListener('click', () => {
+                    goToSlide(index);
+                });
+            });
+            
+            // 暂停按钮事件
+            pauseButton.addEventListener('click', (e) => {
+                e.stopPropagation();
+                togglePause();
+            });
+        });
+
+        // 获取DOM元素 - 菜单相关
+        const menuToggle = document.getElementById("menuToggle");
+        const mobileMenu = document.getElementById("mobileMenu");
+        const mobileOverlay = document.getElementById("mobileOverlay");
+        const closeMenu = document.getElementById("closeMenu");
+
+        // 手机菜单功能
+        function closeMobileMenu(){
+            mobileMenu.classList.remove("active");
+            mobileOverlay.classList.remove("active");
+            document.querySelectorAll('.mobile-menu .submenu.active').forEach(sm => sm.classList.remove('active'));
+        }
+        
+        function openMobileMenu(){
+            mobileMenu.classList.add("active");
+            mobileOverlay.classList.add("active");
+        }
+        
+        // 菜单事件监听器
+        menuToggle.addEventListener("click", (e)=>{
+            e.stopPropagation();
+            mobileMenu.classList.contains("active") ? closeMobileMenu() : openMobileMenu();
+        });
+        
+        mobileOverlay.addEventListener("click", closeMobileMenu);
+        closeMenu.addEventListener("click", closeMobileMenu);
+        
+        document.addEventListener("keydown", (e)=>{ 
+            if(e.key==="Escape") closeMobileMenu(); 
+        });
+
+        document.querySelectorAll('.mobile-menu .mobile-main').forEach(main=>{
+            main.addEventListener('click', (e)=>{
+                e.preventDefault(); 
+                e.stopPropagation();
+                const submenu = main.nextElementSibling;
+                const isActive = submenu.classList.contains('active');
+                document.querySelectorAll('.mobile-menu .submenu.active').forEach(sm=>{
+                    if(sm !== submenu) sm.classList.remove('active');
+                });
+                submenu.classList.toggle('active', !isActive);
+            });
+        });
+        
+        document.querySelectorAll('.mobile-menu .submenu a').forEach(link => {
+            link.addEventListener('click', (e) => e.stopPropagation());
+        });
+
+        // 初始化Bootstrap下拉菜单
+        var dropdownElementList = [].slice.call(document.querySelectorAll('.dropdown-toggle'))
+        var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+            return new bootstrap.Dropdown(dropdownToggleEl)
+        });
+    </script>
+</body>
+</html>
